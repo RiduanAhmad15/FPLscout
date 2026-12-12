@@ -5,13 +5,34 @@ how your 15 are doing, who to sell, who to buy, and who to captain.
 
 ## Run it
 
-Requires Node.js 18 or newer. No `npm install` needed: there are no dependencies.
+Requires Node.js 18 or newer. Running locally needs no `npm install`; the only dependency is
+`wrangler`, used for deploying.
 
 ```
 npm start
 ```
 
 Then open http://localhost:5173.
+
+## Deploy to Cloudflare Workers
+
+`src/worker.js` is the Workers version of `server.js`: it serves `public/`, proxies the FPL API with
+edge caching, and keeps your squad in the `SQUAD` KV namespace (see `wrangler.jsonc`).
+
+```
+npm install
+npx wrangler deploy
+```
+
+Saving the squad on the live site requires an edit key, so strangers can't change your team. Set or
+change it with:
+
+```
+npx wrangler secret put EDIT_KEY
+```
+
+Enter the same key in **Edit squad** on the site; your browser remembers it on that device. Until the
+first save, the live site uses `data/squad.json` from the repo.
 
 ## Tabs
 
@@ -59,8 +80,11 @@ since you bought a player, so your real selling price can be slightly lower.
 ## Project layout
 
 ```
-server.js          Node server: serves the app, proxies and caches the FPL API, saves your squad
-data/squad.json    Your 15 player ids, bank and optional FPL team ID
+server.js          Local Node server: serves the app, proxies and caches the FPL API, saves your squad
+src/worker.js      Cloudflare Worker version of server.js (KV storage, edit key)
+src/shared.js      Code shared by both: allowed FPL endpoints, squad validation
+wrangler.jsonc     Cloudflare config
+data/squad.json    Your 15 player ids, bank and optional FPL team ID (also the live site's default)
 public/index.html  App shell
 public/css/        Styles
 public/js/api.js   Calls to the local server

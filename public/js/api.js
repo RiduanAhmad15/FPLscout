@@ -18,10 +18,16 @@ export async function getSquad() {
   return r.json();
 }
 
+// On the deployed site, saving needs the edit key (kept in this browser only).
+export const editKey = {
+  get: () => localStorage.getItem('fplscout.editKey') || '',
+  set: (k) => (k ? localStorage.setItem('fplscout.editKey', k) : localStorage.removeItem('fplscout.editKey')),
+};
+
 export async function saveSquad(squad) {
   const r = await fetch('/api/squad', {
     method: 'PUT',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-edit-key': editKey.get() },
     body: JSON.stringify(squad),
   });
   const body = await r.json();

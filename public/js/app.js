@@ -1,4 +1,4 @@
-import { fpl, getSquad, saveSquad } from './api.js';
+import { fpl, getSquad, saveSquad, editKey } from './api.js';
 import * as E from './engine.js';
 import * as U from './ui.js';
 
@@ -400,6 +400,8 @@ function openSquadEditor() {
       <label>FPL team ID <small class="muted">(optional — from your team's URL)</small>
         <span class="inline"><input type="number" min="1" name="teamId" value="${squad.teamId ?? ''}" placeholder="e.g. 1234567"><button type="button" class="btn sm" id="syncBtn">Import from FPL</button></span></label>
     </div>
+    ${squad.needsKey ? `<label class="keyrow">Edit key <small class="muted">(needed to save on the live site — remembered on this device)</small>
+      <input type="password" name="editKey" value="${esc(editKey.get())}" autocomplete="off" placeholder="Your FPLscout edit key"></label>` : ''}
     <p class="msg" id="editMsg" role="status"></p>
     <div class="actions"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button type="button" class="btn primary" id="saveSquad">Save squad</button></div>
   </form>`;
@@ -437,6 +439,11 @@ function openSquadEditor() {
     if (over.length) { msg.textContent = `Max 3 players per club — you have ${over.map(([t, n]) => `${n} from ${m.teams.get(t).name}`).join(', ')}.`; return; }
     const bank = +$('[name=bank]', dlg).value || 0;
     const teamId = +$('[name=teamId]', dlg).value || null;
+    const keyInput = $('[name=editKey]', dlg);
+    if (keyInput) {
+      if (!keyInput.value) { msg.textContent = 'Enter your edit key to save on the live site.'; return; }
+      editKey.set(keyInput.value);
+    }
     try {
       const saved = await saveSquad({ players: ids, bank, teamId, names: els.map((e) => e.web_name) });
       m.memo.clear();

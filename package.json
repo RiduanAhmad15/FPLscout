@@ -5,9 +5,14 @@
   "description": "Personal Fantasy Premier League scout: gameweeks, squad analysis, transfer shortlist and captain picks.",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }
