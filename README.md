@@ -16,6 +16,8 @@ Then open http://localhost:5173.
 
 ## Deploy to Cloudflare Workers
 
+Live at https://fplscout.listedin.org (also https://fplscout.ridbuildvalue.workers.dev).
+
 `src/worker.js` is the Workers version of `server.js`: it serves `public/`, proxies the FPL API with
 edge caching, and keeps your squad in the `SQUAD` KV namespace (see `wrangler.jsonc`).
 

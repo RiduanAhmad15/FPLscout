@@ -7,5 +7,6 @@
   // Saved squad. The EDIT_KEY secret (set with `npx wrangler secret put EDIT_KEY`) is required to save.
   "kv_namespaces": [{ "binding": "SQUAD", "id": "1bf4058ffd2b45b48a6d4a99dff859d1" }],
   "workers_dev": true,
+  "routes": [{ "pattern": "fplscout.listedin.org", "custom_domain": true }],
   "observability": { "enabled": true }
 }
