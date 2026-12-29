@@ -1,6 +1,7 @@
 import { fpl, getSquad, saveSquad, editKey } from './api.js';
 import * as E from './engine.js';
 import * as U from './ui.js';
+import { renderInsights } from './insights.js';
 
 const { esc, badge } = U;
 const S = {
@@ -46,7 +47,7 @@ async function loadLive() {
 
 function route() {
   const tab = location.hash.replace('#', '') || 'matchweek';
-  S.tab = ['matchweek', 'squad', 'scout', 'captain'].includes(tab) ? tab : 'matchweek';
+  S.tab = ['matchweek', 'squad', 'scout', 'captain', 'insights'].includes(tab) ? tab : 'matchweek';
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
   render();
 }
@@ -54,7 +55,7 @@ function route() {
 function render() {
   if (!S.m) return;
   try {
-    ({ matchweek: renderMatchweek, squad: renderSquad, scout: renderScout, captain: renderCaptain })[S.tab]();
+    ({ matchweek: renderMatchweek, squad: renderSquad, scout: renderScout, captain: renderCaptain, insights: () => renderInsights(S, view) })[S.tab]();
   } catch (e) {
     console.error(e);
     view.innerHTML = U.errorBox(e);
