@@ -1,7 +1,7 @@
-import { fpl, getSquad, saveSquad, editKey } from './api.js';
-import * as E from './engine.js';
-import * as U from './ui.js';
-import { renderInsights } from './insights.js';
+import { fpl, getSquad, saveSquad, editKey } from './api.js?v=0.3';
+import * as E from './engine.js?v=0.3';
+import * as U from './ui.js?v=0.3';
+import { renderInsights } from './insights.js?v=0.3';
 
 const { esc, badge } = U;
 const S = {

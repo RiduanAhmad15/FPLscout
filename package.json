@@ -1,6 +1,6 @@
 {
   "name": "fplscout",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Personal Fantasy Premier League scout: gameweeks, squad analysis, transfer shortlist and captain picks.",
   "type": "module",

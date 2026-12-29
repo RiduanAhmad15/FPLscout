@@ -1,8 +1,8 @@
 // Insights tab: looks back over the last gameweeks to show what went wrong, then offers two plans
 // for the next free transfer. Everything is computed live from FPL data; no stored results.
-import * as E from './engine.js';
-import * as U from './ui.js';
-import { fpl } from './api.js';
+import * as E from './engine.js?v=0.3';
+import * as U from './ui.js?v=0.3';
+import { fpl } from './api.js?v=0.3';
 
 const { esc, badge } = U;
 const POSN = E.POS;
