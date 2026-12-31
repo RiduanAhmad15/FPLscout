@@ -202,10 +202,10 @@ function lineups(S) {
   const same = (x, y) => x.xi.map((r) => r.el.id).sort().join() === y.xi.map((r) => r.el.id).sort().join();
   if (same(A, B)) B = max.find((o) => o.formation !== A.formation) || B;
   const gw = m.startGW;
-  const line = (o, p) => o.xi.filter((x) => x.el.element_type === p).map((x) => `<span class="lp ${x.el.news ? 'flag' : ''}">${esc(x.el.web_name)}${x === o.cap ? ' <b class="cc">C</b>' : x === o.vc ? ' <b class="cc vc">V</b>' : ''}<small>${E.f1(x.pts)}</small></span>`).join('');
+  const line = (o, p) => o.xi.filter((x) => x.el.element_type === p).map((x) => `<span class="xp ${x.el.news ? 'flag' : ''}"><span class="nm">${esc(x.el.web_name)}</span><small>${x === o.cap ? '<b class="cc">C</b> ' : x === o.vc ? '<b class="cc vc">V</b> ' : ''}${E.f1(x.pts)}</small></span>`).join('');
   const card = (o, tag, tone, note) => `<div class="plan tone-${tone}">
     <div class="plan-tag">${tag} · ${o.formation}</div>
-    <div class="pitch">${[1, 2, 3, 4].map((p) => `<div class="pline">${line(o, p)}</div>`).join('')}</div>
+    <div class="xi-pitch">${[1, 2, 3, 4].map((p) => `<div class="xi-line">${line(o, p)}</div>`).join('')}</div>
     <p class="small"><b>Captain:</b> ${esc(o.cap.el.web_name)} · <b>Vice:</b> ${esc(o.vc.el.web_name)} · <b>Projected:</b> ${E.f1(o.total)} pts (incl. captain)</p>
     <p class="small muted"><b>Bench order:</b> ${o.bench.map((b, i) => `${i ? i + '. ' : 'GK '}${esc(b.el.web_name)}`).join(' · ')}</p>
     <p class="small muted">${note}</p></div>`;
