@@ -1,7 +1,7 @@
-import { fpl, getSquad, saveSquad, editKey } from './api.js?v=0.4';
-import * as E from './engine.js?v=0.4';
-import * as U from './ui.js?v=0.4';
-import { renderInsights } from './insights.js?v=0.4';
+import { fpl, getSquad, saveSquad, editKey } from './api.js?v=0.4.1';
+import * as E from './engine.js?v=0.4.1';
+import * as U from './ui.js?v=0.4.1';
+import { renderInsights } from './insights.js?v=0.4.1';
 
 const { esc, badge } = U;
 const S = {
@@ -31,7 +31,25 @@ async function boot() {
   }
 }
 
+// Players in a squad can be FPL ids, or {name, pos, team} when the id isn't known yet (e.g. a squad
+// committed to the repo by hand). Names are matched against live FPL data here.
+const norm = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').toLowerCase();
+function resolveSquad(m, squad) {
+  const unresolved = [];
+  const players = squad.players.map((p) => {
+    if (typeof p === 'number') return p;
+    const want = norm(p.name);
+    let pool = [...m.els.values()].filter((el) => !p.pos || el.element_type === p.pos);
+    if (p.team) pool = pool.filter((el) => m.teams.get(el.team)?.short_name === p.team);
+    const hit = pool.find((el) => norm(el.web_name) === want) || pool.find((el) => norm(el.web_name).includes(want) || norm(`${el.first_name} ${el.second_name}`).includes(want));
+    if (!hit) unresolved.push(p.name);
+    return hit ? hit.id : null;
+  }).filter((id) => id != null);
+  return { ...squad, players, unresolved };
+}
+
 function setSquad(squad) {
+  squad = resolveSquad(S.m, squad);
   S.squad = squad;
   S.ctx = E.squadContext(S.m, squad);
   renderHeader();
@@ -225,6 +243,7 @@ function renderSquad() {
   const totalX = analyses.reduce((s, a) => s + a.proj.total, 0);
 
   const missing = ctx.missing.length ? `<div class="banner warn">Some saved player ids were not found in this season's FPL data (${ctx.missing.join(', ')}). Use <b>Edit squad</b> to fix.</div>` : '';
+  const unres = S.squad.unresolved?.length ? `<div class="banner warn">Could not find ${S.squad.unresolved.map(esc).join(', ')} in today's FPL data. Use <b>Edit squad</b> to pick them.</div>` : '';
   const shapeIssues = Object.entries(E.SQUAD_SHAPE).filter(([p, n]) => ctx.players.filter((x) => x.element_type === +p).length !== n).map(([p, n]) => `${n} ${E.POS[p]}`);
   const shapeBanner = shapeIssues.length ? `<div class="banner warn">An FPL squad needs ${shapeIssues.join(', ')}.</div>` : '';
 
@@ -256,7 +275,7 @@ function renderSquad() {
   });
 
   view.innerHTML = `
-    ${missing}${shapeBanner}
+    ${missing}${unres}${shapeBanner}
     <section class="summary-bar">
       <div class="kpi"><span>Squad value</span><b>£${E.money(ctx.value)}m</b></div>
       <div class="kpi"><span>In the bank</span><b>£${E.money(ctx.bank)}m</b></div>

@@ -1,14 +1,24 @@
 {
   "teamId": null,
-  "bank": 0.1,
+  "bank": 3.5,
   "players": [
     109,
     496,
     115,
-    579,
-    112,
-    8,
     87,
+    {
+      "name": "Jacquet",
+      "pos": 2
+    },
+    {
+      "name": "Muharemovic",
+      "pos": 2
+    },
+    {
+      "name": "Silva",
+      "pos": 2,
+      "team": "BOU"
+    },
     124,
     453,
     366,
@@ -16,16 +26,19 @@
     286,
     411,
     26,
-    79
+    {
+      "name": "Calvert-Lewin",
+      "pos": 4
+    }
   ],
   "names": [
     "Verbruggen",
     "Kinsky",
     "De Cuyper",
-    "Araujo",
-    "Van Hecke",
-    "Calafiori",
     "Ajer",
+    "Jacquet",
+    "Muharemovic",
+    "Silva",
     "Groß",
     "Barnes",
     "Wirtz",
@@ -33,7 +46,7 @@
     "Belloumi",
     "Haaland",
     "Havertz",
-    "Evanilson"
+    "Calvert-Lewin"
   ],
-  "updated": "2026-12-12T08:33:54.122Z"
+  "updated": "2026-12-31T00:35:00.000Z"
 }

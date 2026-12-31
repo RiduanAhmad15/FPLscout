@@ -340,3 +340,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(3px); }
 .rep-top .gain { margin-left: auto; }
 .rep-mid { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
 .warnt { color: var(--warn); }
+
+/* ---------- v0.4.1: line-ups */
+.pitch { background: linear-gradient(180deg, #0f3b2a, #0b2c20); border-radius: 12px; padding: 8px 6px; margin: 6px 0 10px; display: grid; gap: 6px; }
+.pline { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.lp { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 4px 7px; font-size: 12px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+.lp small { color: var(--accent); font-weight: 700; }
+.lp.flag { border-color: var(--warn); }
+.lp .cc { background: var(--accent); color: #04241a; border-radius: 50%; width: 16px; height: 16px; display: inline-grid; place-items: center; font-size: 10px; }
+.lp .cc.vc { background: var(--info); }
+.pline { flex-wrap: nowrap; gap: 4px; }
+.lp { font-size: 11px; padding: 3px 5px; min-width: 0; max-width: 24%; overflow: hidden; white-space: nowrap; }
+.lp small { font-size: 10px; }
+.lp .cc { width: 14px; height: 14px; font-size: 9px; flex: none; }

@@ -1,8 +1,8 @@
 // Insights tab: looks back over the last gameweeks to show what went wrong, then offers two plans
 // for the next free transfer. Everything is computed live from FPL data; no stored results.
-import * as E from './engine.js?v=0.4';
-import * as U from './ui.js?v=0.4';
-import { fpl } from './api.js?v=0.4';
+import * as E from './engine.js?v=0.4.1';
+import * as U from './ui.js?v=0.4.1';
+import { fpl } from './api.js?v=0.4.1';
 
 const { esc, badge } = U;
 const POSN = E.POS;
@@ -168,6 +168,54 @@ const moveCard = (m, p) => `<div class="plan tone-${p.tone}">
 </div>`;
 let S_h = 5;
 
+
+// ---- v0.4.1: two line-ups for the next gameweek --------------------------------------------
+// A · Max points: the formation and XI with the highest projected points.
+// B · Safe & nailed: weights each player's projection by minutes security and fitness, so
+//     rotation risks and doubts drop to the bench; usually a different shape.
+function lineupFor(m, ctx, score) {
+  const rows = ctx.players.map((el) => ({ el, pts: E.projection(m, el, 1).next, s: score(el) }));
+  const by = (p) => rows.filter((x) => x.el.element_type === p).sort((a, b) => b.s - a.s);
+  const gk = by(1), d = by(2), md = by(3), fw = by(4);
+  const all = [];
+  for (let nd = 3; nd <= 5; nd++) for (let nm = 2; nm <= 5; nm++) {
+    const nf = 10 - nd - nm;
+    if (nf < 1 || nf > 3 || nd > d.length || nm > md.length || nf > fw.length || !gk.length) continue;
+    const xi = [gk[0], ...d.slice(0, nd), ...md.slice(0, nm), ...fw.slice(0, nf)];
+    all.push({ xi, formation: `${nd}-${nm}-${nf}`, score: xi.reduce((t, x) => t + x.s, 0), pts: xi.reduce((t, x) => t + x.pts, 0) });
+  }
+  all.sort((a, b) => b.score - a.score);
+  return all.map((o) => {
+    const ids = new Set(o.xi.map((x) => x.el.id));
+    const bench = [gk[1], ...rows.filter((x) => !ids.has(x.el.id) && x.el.element_type !== 1).sort((a, b) => b.s - a.s)].filter(Boolean);
+    const caps = [...o.xi].sort((a, b) => b.pts - a.pts);
+    return { ...o, bench, cap: caps[0], vc: caps[1], total: o.pts + (caps[0]?.pts || 0) };
+  });
+}
+function lineups(S) {
+  const { m, ctx } = S;
+  if (ctx.players.length !== 15) return '';
+  const max = lineupFor(m, ctx, (el) => E.projection(m, el, 1).next);
+  const safe = lineupFor(m, ctx, (el) => E.projection(m, el, 1).next * (0.5 + 0.5 * E.rates(m, el).minShare) * E.availability(el, 0));
+  const A = max[0];
+  let B = safe.find((o) => o.formation !== A.formation) || safe[0];
+  const same = (x, y) => x.xi.map((r) => r.el.id).sort().join() === y.xi.map((r) => r.el.id).sort().join();
+  if (same(A, B)) B = max.find((o) => o.formation !== A.formation) || B;
+  const gw = m.startGW;
+  const line = (o, p) => o.xi.filter((x) => x.el.element_type === p).map((x) => `<span class="lp ${x.el.news ? 'flag' : ''}">${esc(x.el.web_name)}${x === o.cap ? ' <b class="cc">C</b>' : x === o.vc ? ' <b class="cc vc">V</b>' : ''}<small>${E.f1(x.pts)}</small></span>`).join('');
+  const card = (o, tag, tone, note) => `<div class="plan tone-${tone}">
+    <div class="plan-tag">${tag} · ${o.formation}</div>
+    <div class="pitch">${[1, 2, 3, 4].map((p) => `<div class="pline">${line(o, p)}</div>`).join('')}</div>
+    <p class="small"><b>Captain:</b> ${esc(o.cap.el.web_name)} · <b>Vice:</b> ${esc(o.vc.el.web_name)} · <b>Projected:</b> ${E.f1(o.total)} pts (incl. captain)</p>
+    <p class="small muted"><b>Bench order:</b> ${o.bench.map((b, i) => `${i ? i + '. ' : 'GK '}${esc(b.el.web_name)}`).join(' · ')}</p>
+    <p class="small muted">${note}</p></div>`;
+  return `<section class="panel" id="lineups">
+    <div class="panel-head"><h2>⚽ Two line-ups for GW${gw}</h2><span class="muted">From your 15 · projected points next to each name · ⚠ = injury/news flag</span></div>
+    <div class="plans">${card(A, 'Line-up A · Max points', 'good', 'Highest projected score for the next gameweek. Pick this if your starters are confirmed fit.')}${card(B, 'Line-up B · Safe & nailed', 'info', 'Favours players who play the most minutes and have no fitness doubts. Pick this if team news is unclear before the deadline.')}</div>
+    <p class="small muted">Check team news about an hour before the deadline; a flagged starter should drop to the bench.</p>
+  </section>`;
+}
+
 // ---- v0.4: Find a replacement for any player in the squad --------------------------------
 const RK = 'fplscout.replace';
 function replacer(S) {
@@ -237,6 +285,8 @@ export function renderInsights(S, view) {
   const cls = (v) => (v >= 10 ? 'haul' : v >= 6 ? 'ret' : v >= 3 ? 'ok' : v > 0 ? 'low' : 'zero');
 
   view.innerHTML = `
+    ${S.squad.unresolved?.length ? `<div class="banner warn">Could not find ${S.squad.unresolved.map(esc).join(', ')} in today's FPL data. Use <b>Edit squad</b> to pick them.</div>` : ''}
+    ${lineups(S)}
     ${replacer(S)}
     <section class="panel">
       <div class="panel-head"><h2>What went wrong</h2><span class="muted">Last ${n} finished GW${n > 1 ? 's' : ''} · ${L.gws.length ? `GW${L.gws[0]}–GW${L.gws[L.gws.length - 1]}` : ''}</span></div>

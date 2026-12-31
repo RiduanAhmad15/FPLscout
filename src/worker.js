@@ -45,7 +45,10 @@ function sameKey(a, b) {
 async function squadRoute(request, env) {
   if (request.method === 'GET') {
     const stored = env.SQUAD ? await env.SQUAD.get('squad', 'json') : null;
-    return json({ ...(stored || seed), needsKey: true });
+    // The newer of the saved squad (KV) and the squad committed in data/squad.json wins, so a squad
+    // updated in the repo shows up without the edit key; the next save from the app takes over again.
+    const newer = stored && (!seed.updated || (stored.updated && stored.updated >= seed.updated)) ? stored : seed;
+    return json({ ...newer, needsKey: true });
   }
   if (request.method === 'PUT') {
     if (!env.EDIT_KEY || !env.SQUAD) return json({ error: 'Saving is not set up on this deployment.' }, 403);

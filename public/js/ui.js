@@ -1,5 +1,5 @@
 // Shared rendering helpers: badges, fixture chips, player cards, transfer rows.
-import { POS, f1, money, upcoming } from './engine.js?v=0.4';
+import { POS, f1, money, upcoming } from './engine.js?v=0.4.1';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
