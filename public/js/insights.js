@@ -1,8 +1,8 @@
 // Insights tab: looks back over the last gameweeks to show what went wrong, then offers two plans
 // for the next free transfer. Everything is computed live from FPL data; no stored results.
-import * as E from './engine.js?v=0.3';
-import * as U from './ui.js?v=0.3';
-import { fpl } from './api.js?v=0.3';
+import * as E from './engine.js?v=0.4';
+import * as U from './ui.js?v=0.4';
+import { fpl } from './api.js?v=0.4';
 
 const { esc, badge } = U;
 const POSN = E.POS;
@@ -168,6 +168,65 @@ const moveCard = (m, p) => `<div class="plan tone-${p.tone}">
 </div>`;
 let S_h = 5;
 
+// ---- v0.4: Find a replacement for any player in the squad --------------------------------
+const RK = 'fplscout.replace';
+function replacer(S) {
+  const { m, ctx } = S;
+  const saved = JSON.parse(localStorage.getItem(RK) || '{}');
+  const outEl = ctx.players.find((p) => p.id === saved.out) || ctx.players.find((p) => /calafiori/i.test(p.web_name)) || ctx.players[0];
+  const hz = saved.hz === 'h' ? S.h : 1;
+  const pos = outEl.element_type;
+  const outProj = E.projection(m, outEl, hz).total;
+  const ok = [], stretch = [];
+  for (const c of E.candidates(m, pos, hz)) {
+    if (ctx.ids.has(c.el.id)) continue;
+    const chk = E.swapCheck(ctx, outEl, c.el);
+    const row = { el: c.el, proj: c.proj, gain: c.proj.total - outProj, chk };
+    if (chk.ok) { if (ok.length < 6) ok.push(row); }
+    else if (stretch.length < 3 && ((chk.reason === 'budget' && chk.short <= 10) || chk.reason === 'club') && row.gain > (ok[0]?.gain ?? -99)) stretch.push(row);
+    if (ok.length >= 6 && stretch.length >= 3) break;
+  }
+  const why = (el) => {
+    const r = E.rates(m, el), out = [];
+    const f = E.avgFdr(m, el.team, hz);
+    if (f != null) out.push(f <= 2.6 ? `easy fixtures (${E.f1(f)})` : f >= 3.4 ? `tough fixtures (${E.f1(f)})` : `average fixtures (${E.f1(f)})`);
+    if (pos <= 2) out.push(`~${Math.round(r.csProb * 100)}% clean-sheet chance`);
+    if (pos >= 2 && r.xGI >= 0.2) out.push(`${r.xGI.toFixed(2)} xGI/90`);
+    if (pos === 2 && r.dcProb >= 0.4) out.push('earns defensive-contribution points');
+    out.push(`${Math.round(r.minShare * 100)}% of minutes`);
+    out.push(`form ${el.form}`);
+    if (+el.selected_by_percent < 10) out.push(`differential (${el.selected_by_percent}%)`);
+    return out;
+  };
+  const row = (x, i, dim) => `<div class="rep ${dim ? 'dim' : ''}">
+    <div class="rep-top"><span class="rk">${dim ? '·' : i + 1}</span>${badge(m.teams.get(x.el.team), 20)} <b>${esc(x.el.web_name)}</b>
+      <small>${esc(m.teams.get(x.el.team).short_name)} · £${E.money(x.el.now_cost)}m · ${x.el.selected_by_percent}%</small>
+      <span class="gain ${x.gain > 0 ? '' : 'neg'}">${x.gain > 0 ? '+' : ''}${E.f1(x.gain)}</span></div>
+    <div class="rep-mid"><span class="muted small">Next GW <b>${E.f1(x.proj.perGW[0]?.pts ?? 0)}</b>${hz > 1 ? ` · ${hz} GWs <b>${E.f1(x.proj.total)}</b>` : ''} xPts</span>${U.fixtureChips(m, x.el.team, Math.max(hz, 3))}</div>
+    <div class="small muted">${x.el.news ? `<span class="warnt">⚠ ${esc(x.el.news)}</span> · ` : ''}${esc(why(x.el).join(' · '))}</div>
+    ${dim ? `<div class="small warnt">${x.chk.reason === 'club' ? `Would be a 4th player from ${esc(m.teams.get(x.el.team).short_name)}` : `£${E.money(x.chk.short)}m over budget`}</div>` : x.chk.bankAfter != null ? `<div class="small muted">Bank after: £${E.money(x.chk.bankAfter)}m</div>` : ''}
+  </div>`;
+  const opts = [...ctx.players].sort((a, b) => a.element_type - b.element_type || a.web_name.localeCompare(b.web_name))
+    .map((p) => `<option value="${p.id}" ${p.id === outEl.id ? 'selected' : ''}>${POSN[p.element_type]} · ${esc(p.web_name)} (£${E.money(p.now_cost)}m)</option>`).join('');
+  const outR = E.rates(m, outEl);
+  return `<section class="panel" id="replacer">
+    <div class="panel-head"><h2>🔁 Find a replacement</h2><span class="muted">Fits your bank (£${E.money(ctx.bank)}m) and the 3-per-club rule</span></div>
+    <div class="rep-ctl">
+      <label>Replace <select id="repOut">${opts}</select></label>
+      <div class="seg"><button data-hz="1" class="${hz === 1 ? 'on' : ''}">Next GW</button><button data-hz="h" class="${hz > 1 ? 'on' : ''}">Next ${S.h} GWs</button></div>
+    </div>
+    <p class="small muted">${esc(outEl.web_name)}: ${E.f1(outProj)} xPts ${hz > 1 ? `over ${hz} GWs` : 'next GW'} · form ${outEl.form} · ${Math.round(outR.minShare * 100)}% of minutes${outEl.news ? ` · ⚠ ${esc(outEl.news)}` : ''}</p>
+    ${ok.length ? ok.map((x, i) => row(x, i, false)).join('') : '<p class="muted">No affordable replacement found.</p>'}
+    ${stretch.length ? `<p class="small muted" style="margin-top:12px">Better, but not possible without another change:</p>${stretch.map((x) => row(x, 0, true)).join('')}` : ''}
+    ${ok[0] && ok[0].gain <= 0 ? `<div class="banner info">Nobody affordable projects better than ${esc(outEl.web_name)} here — keeping him is fine.</div>` : ''}
+  </section>`;
+}
+function wireReplacer(S, view) {
+  const save = (patch) => { const cur = JSON.parse(localStorage.getItem(RK) || '{}'); localStorage.setItem(RK, JSON.stringify({ ...cur, ...patch })); renderInsights(S, view); view.querySelector('#replacer')?.scrollIntoView({ block: 'start' }); };
+  view.querySelector('#repOut')?.addEventListener('change', (e) => save({ out: +e.target.value }));
+  view.querySelectorAll('#replacer [data-hz]').forEach((b) => b.addEventListener('click', () => save({ hz: b.dataset.hz })));
+}
+
 export function renderInsights(S, view) {
   S_h = S.h;
   const { m, ctx } = S;
@@ -178,6 +237,7 @@ export function renderInsights(S, view) {
   const cls = (v) => (v >= 10 ? 'haul' : v >= 6 ? 'ret' : v >= 3 ? 'ok' : v > 0 ? 'low' : 'zero');
 
   view.innerHTML = `
+    ${replacer(S)}
     <section class="panel">
       <div class="panel-head"><h2>What went wrong</h2><span class="muted">Last ${n} finished GW${n > 1 ? 's' : ''} · ${L.gws.length ? `GW${L.gws[0]}–GW${L.gws[L.gws.length - 1]}` : ''}</span></div>
       <div class="findings">${F.map((f) => `<div class="finding tone-${f.tone}"><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div>`).join('')}</div>
@@ -216,6 +276,7 @@ export function renderInsights(S, view) {
       <p class="small muted">These are model projections from xG, xA, minutes, form and fixtures — not guarantees. Check team news before the deadline.</p>
     </section>`;
 
+  wireReplacer(S, view);
   if (ctx.squad.teamId) realHistory(S, L).catch(() => { const b = view.querySelector('#realBox'); if (b) b.innerHTML = '<p class="small muted">Could not load your FPL team history.</p>'; });
 }
 
